@@ -90,9 +90,3 @@
     <img alt="GitHub stats of ecstra" src="https://raw.githubusercontent.com/ecstra/ecstra/output/stats.svg">
   </picture>
 </div>
-
-###
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/ecstra/ecstra/output/snake.svg" alt="Snake animation" />
-</div>
