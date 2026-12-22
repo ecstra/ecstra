@@ -40,11 +40,9 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.STATS_TOKEN }}
-          # Repository variables rather than secrets: neither of these is
-          # sensitive, and a secret cannot be read back, so the only way to
-          # find out what was excluded was to guess. Set them with
-          # `gh variable set EXCLUDE_REPOS` and `gh variable set EXCLUDE_LANGS`.
-          EXCLUDE_REPOS: ${{ vars.EXCLUDE_REPOS }}
+          # This repo is public, and so are its job logs. The repo list names
+          # private repos, so it is a secret, which GitHub hides in logs.
+          EXCLUDE_REPOS: ${{ secrets.EXCLUDE_REPOS }}
           EXCLUDE_LANGS: ${{ vars.EXCLUDE_LANGS }}
         run: |
           cd stats-generator
@@ -53,7 +51,8 @@ jobs:
           # Build the argument list so an unset variable passes no flag at all.
           # Passing an empty --exclude-repos "" would exclude nothing but still
           # look deliberate in the logs.
-          args=(--access-token "$GITHUB_TOKEN")
+          # --silent stops the generator from logging the repos it reads.
+          args=(--silent --access-token "$GITHUB_TOKEN")
           [ -n "$EXCLUDE_REPOS" ] && args+=(--exclude-repos "$EXCLUDE_REPOS")
           [ -n "$EXCLUDE_LANGS" ] && args+=(--exclude-langs "$EXCLUDE_LANGS")
 
