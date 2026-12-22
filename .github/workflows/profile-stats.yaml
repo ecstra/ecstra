@@ -33,8 +33,10 @@ jobs:
       - name: Fetch the program
         env:
           GH_TOKEN: ${{ secrets.STATS_TOKEN }}
+          # A secret too, since that repo is private.
+          PROGRAM_REPO: ${{ secrets.STATS_REPO }}
         run: |
-          gh release download --repo ecstra/github-readme-stats --pattern stats-cards
+          gh release download --repo "$PROGRAM_REPO" --pattern stats-cards
           chmod +x stats-cards
 
       - name: Draw the cards
