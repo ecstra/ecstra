@@ -86,8 +86,8 @@
 
 <div align="center">
   <picture>
-    <source media="(max-width: 500px)" srcset="https://raw.githubusercontent.com/ecstra/ecstra/output/stats-mobile.svg">
-    <img alt="GitHub stats of ecstra" src="https://raw.githubusercontent.com/ecstra/ecstra/output/stats.svg" width="100%">
+    <source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/ecstra/ecstra/output/stats-mobile.svg">
+    <img alt="GitHub stats of ecstra" src="https://raw.githubusercontent.com/ecstra/ecstra/output/stats.svg">
   </picture>
 </div>
 
