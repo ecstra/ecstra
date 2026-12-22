@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
-    <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/ecstra/ecstra/main/assets/banner-phone.png 3x">
-    <img alt="ecstra" src="https://raw.githubusercontent.com/ecstra/ecstra/main/assets/banner.png">
+    <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/ecstra/ecstra/main/assets/banner-phone.svg">
+    <img alt="ecstra" src="https://raw.githubusercontent.com/ecstra/ecstra/main/assets/banner.svg">
   </picture>
 </div>
 
