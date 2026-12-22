@@ -1,119 +1,75 @@
-name: Generate Reliable GitHub Graphs
+name: profile pictures
 
 on:
   schedule:
-    - cron: "0 0 * * *" # Runs every 24 hours at midnight UTC
+    # 00:17 in India, so the day on the cards has just begun. GitHub is
+    # busiest at the start of an hour, and starts jobs late then.
+    - cron: "47 18 * * *"
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths: [".github/workflows/profile-stats.yaml"]
+
+permissions: {}
+
+concurrency:
+  group: profile-pictures-${{ github.ref }}
 
 jobs:
-  generate-graphs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Create graphs directory
-        run: mkdir -p dist
-
-      - name: Setup Zig
-        uses: mlugg/setup-zig@v2
+      # Everything is drawn over the pictures now shown, so one that fails
+      # leaves the last good one in its place and the run ends as failed.
+      - name: Fetch the pictures now shown
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 0.16.0
+          ref: output
+          path: pictures
 
-      - name: Checkout custom stats generator
-        uses: actions/checkout@v4
-        with:
-          repository: ecstra/github-readme-stats
-          ref: master 
-          path: stats-generator
-          token: ${{ secrets.STATS_TOKEN }} # Needed to clone private repos
+      - name: Fetch the program
+        env:
+          GH_TOKEN: ${{ secrets.STATS_TOKEN }}
+        run: |
+          gh release download --repo ecstra/github-readme-stats --pattern stats-cards
+          chmod +x stats-cards
 
-      - name: Generate GitHub Stats
-        id: stats
-        continue-on-error: true
+      - name: Draw the cards
         env:
           GITHUB_TOKEN: ${{ secrets.STATS_TOKEN }}
-          # This repo is public, and so are its job logs. The repo list names
-          # private repos, so it is a secret, which GitHub hides in logs.
-          EXCLUDE_REPOS: ${{ secrets.EXCLUDE_REPOS }}
-          EXCLUDE_LANGS: ${{ vars.EXCLUDE_LANGS }}
-        run: |
-          cd stats-generator
-          zig build
+          EXCLUDE_LANG: ${{ vars.EXCLUDE_LANG }}
+          # A secret, since it names private repos and these logs are public.
+          EXCLUDE_REPOS_LANG: ${{ secrets.EXCLUDE_REPOS_LANG }}
+          OUTPUT_DIR: pictures
+        run: ./stats-cards
 
-          # Build the argument list so an unset variable passes no flag at all.
-          # Passing an empty --exclude-repos "" would exclude nothing but still
-          # look deliberate in the logs.
-          # --silent stops the generator from logging the repos it reads.
-          args=(--silent --access-token "$GITHUB_TOKEN")
-          [ -n "$EXCLUDE_REPOS" ] && args+=(--exclude-repos "$EXCLUDE_REPOS")
-          [ -n "$EXCLUDE_LANGS" ] && args+=(--exclude-langs "$EXCLUDE_LANGS")
-
-          ./zig-out/bin/github-stats "${args[@]}"
-
-          cp stats.svg ../dist/stats.svg
-          cp stats-mobile.svg ../dist/stats-mobile.svg
-
-      - name: Generate snake animation
-        uses: Platane/snk/svg-only@v3
+      - name: Draw the snake
+        if: ${{ !cancelled() }}
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
         with:
           github_user_name: ecstra
-          outputs: dist/snake.svg?palette=github-dark
+          outputs: pictures/snake.svg?palette=github-dark
 
-      - name: Create metadata file
+      # The branch holds one commit that every run writes over, so the repo
+      # does not grow by a set of pictures a night.
+      - name: Publish the pictures
+        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
+        working-directory: pictures
         run: |
-          cat > dist/metadata.json << EOF
-          {
-            "last_updated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "stats_status": "${{ steps.stats.outcome }}",
-            "commit_sha": "${{ github.sha }}"
-          }
-          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --quiet --ignore-unmatch metadata.json
+          git add --all
+          git commit --quiet --amend --allow-empty --reset-author --message "The pictures of $(date --utc +%F)"
+          git push --quiet --force origin HEAD:output
 
-      - name: Fetch previous versions if current failed
-        continue-on-error: true
-        run: |
-          git fetch origin output:output-branch || true
-
-          for file in stats stats-mobile; do
-            if [ ! -f "dist/${file}.svg" ] || [ ! -s "dist/${file}.svg" ]; then
-              if git show "output-branch:${file}.svg" > "dist/${file}.svg" 2>/dev/null && [ -s "dist/${file}.svg" ]; then
-                echo "Using previous ${file}.svg"
-              else
-                rm -f "dist/${file}.svg"
-              fi
-            fi
-          done
-
-      - name: Verify all files exist
-        run: |
-          echo "Checking generated files..."
-          ls -lh dist/
-
-          for file in stats stats-mobile; do
-            if [ ! -f "dist/${file}.svg" ]; then
-              cat > "dist/${file}.svg" <<'PLACEHOLDER'
-          <svg width="495" height="195" viewBox="0 0 495 195" xmlns="http://www.w3.org/2000/svg">
-            <rect width="495" height="195" fill="#070a0f" rx="8"/>
-            <text x="247.5" y="95" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" fill="#f15a24" text-anchor="middle" font-weight="600">Graph temporarily unavailable</text>
-            <text x="247.5" y="125" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" fill="#9da5b4" text-anchor="middle">Will retry in a few hours</text>
-          </svg>
-          PLACEHOLDER
-            fi
-          done
-
-      - name: Deploy to output branch
-        uses: crazy-max/ghaction-github-pages@v4
+      - name: Keep the pictures of a trial run
+        if: ${{ !cancelled() && github.ref_name != github.event.repository.default_branch }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          target_branch: output
-          build_dir: dist
-          commit_message: "Update automated graphs"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: pictures
+          path: pictures/*.svg
+          retention-days: 3

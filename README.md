@@ -85,12 +85,10 @@
 <br clear="both">
 
 <div align="center">
-  <a href="https://github.com/ecstra/github-readme-stats">
-    <picture>
-      <source media="(max-width: 800px)" srcset="https://raw.githubusercontent.com/ecstra/ecstra/output/stats-mobile.svg">
-      <img alt="ecstra's GitHub Stats" src="https://raw.githubusercontent.com/ecstra/ecstra/output/stats.svg" width="100%">
-    </picture>
-  </a>
+  <picture>
+    <source media="(max-width: 500px)" srcset="https://raw.githubusercontent.com/ecstra/ecstra/output/stats-mobile.svg">
+    <img alt="GitHub stats of ecstra" src="https://raw.githubusercontent.com/ecstra/ecstra/output/stats.svg" width="100%">
+  </picture>
 </div>
 
 ###
